@@ -1,0 +1,149 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: var(--fs-canvas);
+  --color-surface: var(--fs-surface);
+  --color-surface-subtle: var(--fs-surface-subtle);
+  --color-line: var(--fs-line);
+  --color-line-soft: var(--fs-line-soft);
+  --color-ink: var(--fs-ink);
+  --color-ink-muted: var(--fs-ink-muted);
+  --color-ink-subtle: var(--fs-ink-subtle);
+  --color-accent: var(--fs-accent);
+  --color-accent-hover: var(--fs-accent-hover);
+  --color-accent-tint: var(--fs-accent-tint);
+  --color-warn: var(--fs-warn);
+  --color-warn-tint: var(--fs-warn-tint);
+  --color-caution: var(--fs-caution);
+}
+
+:root {
+  color-scheme: light;
+  --fs-canvas: #F6F5F0;
+  --fs-surface: #FFFFFF;
+  --fs-surface-subtle: #ECECE5;
+  --fs-line: #DCDCD2;
+  --fs-line-soft: #E9E9E1;
+  --fs-ink: #161A17;
+  --fs-ink-muted: #505B53;
+  --fs-ink-subtle: #6D7870;
+  --fs-accent: #1B6B47;
+  --fs-accent-hover: #145437;
+  --fs-accent-tint: #E7F2EC;
+  --fs-warn: #9A4A12;
+  --fs-warn-tint: #FDF2E8;
+  --fs-caution: #8A6110;
+}
+
+html.dark {
+  color-scheme: dark;
+  --fs-canvas: #0E1310;
+  --fs-surface: #151C18;
+  --fs-surface-subtle: #1E2822;
+  --fs-line: #29362E;
+  --fs-line-soft: #202B24;
+  --fs-ink: #EFF4F0;
+  --fs-ink-muted: #B4C1B8;
+  --fs-ink-subtle: #8C9B91;
+  --fs-accent: #31A26E;
+  --fs-accent-hover: #28895C;
+  --fs-accent-tint: #173125;
+  --fs-warn: #F0A35E;
+  --fs-warn-tint: #2D2116;
+  --fs-caution: #E3B64C;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: var(--fs-canvas);
+    color: var(--fs-ink);
+    transition: background-color 220ms ease, color 220ms ease;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  button, a, input, select {
+    outline-color: var(--fs-accent);
+  }
+}
+
+/* Scanner beam inside ScannerPanel */
+.scan-beam {
+  animation: scan-sweep 1.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+@keyframes scan-sweep {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.92;
+  }
+  85% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: translateY(380%);
+    opacity: 0;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.toast-enter {
+  animation: toast-in 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Subtle 3D fridge helpers */
+.fridge-stage {
+  perspective: 1400px;
+}
+
+.fridge-door {
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  will-change: transform;
+}
+
+.fridge-door-inner {
+  transform-origin: left center;
+  backface-visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .scan-beam {
+    animation: none;
+    opacity: 0.35;
+    transform: translateY(120%);
+  }
+  .toast-enter {
+    animation: none;
+  }
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}

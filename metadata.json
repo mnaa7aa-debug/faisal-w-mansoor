@@ -1,0 +1,6 @@
+{
+  "name": "FridgeSnap",
+  "description": "Scan a fridge photo on your phone to detect ingredients with confidence scores and food-safety notices.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

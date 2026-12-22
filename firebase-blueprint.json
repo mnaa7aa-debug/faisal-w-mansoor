@@ -1,0 +1,295 @@
+{
+  "entities": {
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Private cooking preferences and active session pointers for a FridgeSnap user. No PII is stored here.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dietaryFilters": {
+          "type": "array",
+          "description": "Selected dietary styles (max 4)."
+        },
+        "excludedAllergens": {
+          "type": "array",
+          "description": "Allergens to strictly exclude from recipes (max 6)."
+        },
+        "pantryStaples": {
+          "type": "array",
+          "description": "Pantry staples the user keeps on hand (max 16)."
+        },
+        "servings": {
+          "type": "integer",
+          "description": "Preferred serving count (1, 2, or 4)."
+        },
+        "activeScanId": {
+          "type": "string",
+          "description": "ID of the last active scan.",
+          "maxLength": 128
+        },
+        "selectedRecipeId": {
+          "type": "string",
+          "description": "ID of the active guided cooking recipe, or empty string.",
+          "maxLength": 128
+        },
+        "currentStepIndex": {
+          "type": "integer",
+          "description": "Zero-based active cooking step index."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "dietaryFilters",
+        "excludedAllergens",
+        "pantryStaples",
+        "servings",
+        "activeScanId",
+        "selectedRecipeId",
+        "currentStepIndex",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FridgeScan": {
+      "title": "FridgeScan",
+      "description": "Saved fridge scan record with detected/edited ingredients and under-20-minute meal suggestions. Never stores base64 images.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "description": "Scan document ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "description": "Display label for the scan.",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ok", "retake"],
+          "description": "Scan outcome."
+        },
+        "retakeReason": {
+          "type": "string",
+          "enum": ["none", "blurry", "dark", "empty", "not_fridge", "obstructed"],
+          "description": "Reason when retake is requested."
+        },
+        "retakeMessage": {
+          "type": "string",
+          "description": "Friendly retake guidance.",
+          "maxLength": 300
+        },
+        "retakeTips": {
+          "type": "array",
+          "description": "Up to 4 short tips."
+        },
+        "summary": {
+          "type": "string",
+          "description": "One-sentence summary of scanned fridge.",
+          "maxLength": 240
+        },
+        "ingredients": {
+          "type": "array",
+          "description": "Bounded list of up to 40 ingredient objects."
+        },
+        "meals": {
+          "type": "array",
+          "description": "Bounded list of up to 4 meal suggestion objects."
+        },
+        "mealsGeneratedAt": {
+          "type": "string",
+          "description": "ISO timestamp when meals were generated.",
+          "maxLength": 40
+        },
+        "latencyMs": {
+          "type": "number",
+          "description": "Scan duration in milliseconds."
+        },
+        "scannedAt": {
+          "type": "string",
+          "description": "ISO timestamp when scan occurred.",
+          "maxLength": 40
+        },
+        "samplePath": {
+          "type": "string",
+          "description": "Relative sample image path or empty string (never base64).",
+          "maxLength": 200
+        },
+        "isSample": {
+          "type": "boolean",
+          "description": "Whether the scan used a built-in sample photo."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "id",
+        "label",
+        "status",
+        "retakeReason",
+        "retakeMessage",
+        "retakeTips",
+        "summary",
+        "ingredients",
+        "meals",
+        "mealsGeneratedAt",
+        "latencyMs",
+        "scannedAt",
+        "samplePath",
+        "isSample",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FavoriteMeal": {
+      "title": "FavoriteMeal",
+      "description": "A bookmarked under-20-minute recipe saved by the user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "description": "Favorite document ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Recipe title.",
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "description": "Short recipe description.",
+          "maxLength": 200
+        },
+        "prepMinutes": {
+          "type": "integer",
+          "description": "Prep minutes (0-20)."
+        },
+        "cookMinutes": {
+          "type": "integer",
+          "description": "Cook minutes (0-20)."
+        },
+        "totalMinutes": {
+          "type": "integer",
+          "description": "Total minutes (1-20)."
+        },
+        "servings": {
+          "type": "integer",
+          "description": "Base servings (1-6)."
+        },
+        "usedIngredients": {
+          "type": "array",
+          "description": "Ingredient names used (max 16)."
+        },
+        "missingPantryStaples": {
+          "type": "array",
+          "description": "Missing pantry staples (max 4)."
+        },
+        "allergens": {
+          "type": "array",
+          "description": "Major allergens present (max 6)."
+        },
+        "isRawProtein": {
+          "type": "boolean",
+          "description": "Whether the meal cooks raw protein."
+        },
+        "donenessNote": {
+          "type": "string",
+          "description": "Safe doneness note.",
+          "maxLength": 200
+        },
+        "cookware": {
+          "type": "string",
+          "description": "Minimal cookware label.",
+          "maxLength": 50
+        },
+        "steps": {
+          "type": "array",
+          "description": "Ordered cooking steps (max 8)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "id",
+        "title",
+        "description",
+        "prepMinutes",
+        "cookMinutes",
+        "totalMinutes",
+        "servings",
+        "usedIngredients",
+        "missingPantryStaples",
+        "allergens",
+        "isRawProtein",
+        "donenessNote",
+        "cookware",
+        "steps",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "Stores private cooking preferences, dietary/allergen filters, pantry staples, and active cooking progress for each authenticated user."
+    },
+    "/users/{userId}/scans/{scanId}": {
+      "schema": { "$ref": "#/entities/FridgeScan" },
+      "description": "Stores each user's recent fridge scans, edited ingredients, and generated under-20-minute meal suggestions."
+    },
+    "/users/{userId}/favorites/{favoriteId}": {
+      "schema": { "$ref": "#/entities/FavoriteMeal" },
+      "description": "Stores each user's bookmarked favorite quick meals."
+    }
+  }
+}

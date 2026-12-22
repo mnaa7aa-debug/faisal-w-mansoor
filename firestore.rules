@@ -1,0 +1,332 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Primitives ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidShortString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidSamplePath(val) {
+      return val is string && val.size() <= 200 && (val == '' || val.matches('^/(src|assets)/.*'));
+    }
+
+    function isValidDietaryList(listVal) {
+      return listVal is list
+        && listVal.size() <= 4
+        && listVal.hasOnly(['vegetarian', 'vegan', 'low-carb', 'high-protein']);
+    }
+
+    function isValidAllergenList(listVal) {
+      return listVal is list
+        && listVal.size() <= 6
+        && listVal.hasOnly(['dairy', 'eggs', 'nuts', 'soy', 'gluten', 'shellfish']);
+    }
+
+    function isValidStringList(listVal, maxItems) {
+      return listVal is list
+        && listVal.size() <= maxItems
+        && (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    function isValidObjectList(listVal, maxItems) {
+      return listVal is list
+        && listVal.size() <= maxItems
+        && (listVal.size() == 0 || listVal[0] is map);
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidUserPreferences(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'dietaryFilters',
+          'excludedAllergens',
+          'pantryStaples',
+          'servings',
+          'activeScanId',
+          'selectedRecipeId',
+          'currentStepIndex',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'dietaryFilters',
+          'excludedAllergens',
+          'pantryStaples',
+          'servings',
+          'activeScanId',
+          'selectedRecipeId',
+          'currentStepIndex',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && isValidDietaryList(data.dietaryFilters)
+        && isValidAllergenList(data.excludedAllergens)
+        && isValidStringList(data.pantryStaples, 16)
+        && data.servings is int && data.servings >= 1 && data.servings <= 4
+        && isValidShortString(data.activeScanId, 0, 128)
+        && isValidShortString(data.selectedRecipeId, 0, 128)
+        && data.currentStepIndex is int && data.currentStepIndex >= 0 && data.currentStepIndex <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFridgeScan(data, userId, scanId) {
+      return data.keys().hasAll([
+          'uid',
+          'id',
+          'label',
+          'status',
+          'retakeReason',
+          'retakeMessage',
+          'retakeTips',
+          'summary',
+          'ingredients',
+          'meals',
+          'mealsGeneratedAt',
+          'latencyMs',
+          'scannedAt',
+          'samplePath',
+          'isSample',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'id',
+          'label',
+          'status',
+          'retakeReason',
+          'retakeMessage',
+          'retakeTips',
+          'summary',
+          'ingredients',
+          'meals',
+          'mealsGeneratedAt',
+          'latencyMs',
+          'scannedAt',
+          'samplePath',
+          'isSample',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.id is string && data.id == scanId && isValidId(data.id)
+        && isValidShortString(data.label, 1, 80)
+        && data.status in ['ok', 'retake']
+        && data.retakeReason in ['none', 'blurry', 'dark', 'empty', 'not_fridge', 'obstructed']
+        && isValidShortString(data.retakeMessage, 0, 300)
+        && isValidStringList(data.retakeTips, 4)
+        && isValidShortString(data.summary, 0, 240)
+        && isValidObjectList(data.ingredients, 40)
+        && isValidObjectList(data.meals, 4)
+        && isValidShortString(data.mealsGeneratedAt, 0, 40)
+        && data.latencyMs is number && data.latencyMs >= 0 && data.latencyMs <= 120000
+        && isValidShortString(data.scannedAt, 0, 40)
+        && isValidSamplePath(data.samplePath)
+        && data.isSample is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFavoriteMeal(data, userId, favoriteId) {
+      return data.keys().hasAll([
+          'uid',
+          'id',
+          'title',
+          'description',
+          'prepMinutes',
+          'cookMinutes',
+          'totalMinutes',
+          'servings',
+          'usedIngredients',
+          'missingPantryStaples',
+          'allergens',
+          'isRawProtein',
+          'donenessNote',
+          'cookware',
+          'steps',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'id',
+          'title',
+          'description',
+          'prepMinutes',
+          'cookMinutes',
+          'totalMinutes',
+          'servings',
+          'usedIngredients',
+          'missingPantryStaples',
+          'allergens',
+          'isRawProtein',
+          'donenessNote',
+          'cookware',
+          'steps',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.id is string && data.id == favoriteId && isValidId(data.id)
+        && isValidShortString(data.title, 1, 80)
+        && isValidShortString(data.description, 0, 200)
+        && data.prepMinutes is int && data.prepMinutes >= 0 && data.prepMinutes <= 20
+        && data.cookMinutes is int && data.cookMinutes >= 0 && data.cookMinutes <= 20
+        && data.totalMinutes is int && data.totalMinutes >= 1 && data.totalMinutes <= 20
+        && data.servings is int && data.servings >= 1 && data.servings <= 6
+        && isValidStringList(data.usedIngredients, 16)
+        && isValidStringList(data.missingPantryStaples, 4)
+        && isValidAllergenList(data.allergens)
+        && data.isRawProtein is bool
+        && isValidShortString(data.donenessNote, 0, 200)
+        && isValidShortString(data.cookware, 0, 50)
+        && isValidObjectList(data.steps, 8)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- Collection Rules ----
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserPreferences(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserPreferences(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'dietaryFilters',
+          'excludedAllergens',
+          'pantryStaples',
+          'servings',
+          'activeScanId',
+          'selectedRecipeId',
+          'currentStepIndex',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Saved fridge scans subcollection
+      match /scans/{scanId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(scanId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(scanId)
+          && isValidFridgeScan(incoming(), userId, scanId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(scanId)
+          && isValidFridgeScan(incoming(), userId, scanId)
+          && incoming().uid == existing().uid
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'label',
+            'status',
+            'retakeReason',
+            'retakeMessage',
+            'retakeTips',
+            'summary',
+            'ingredients',
+            'meals',
+            'mealsGeneratedAt',
+            'latencyMs',
+            'scannedAt',
+            'samplePath',
+            'isSample',
+            'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(scanId);
+      }
+
+      // Saved favorite meals subcollection
+      match /favorites/{favoriteId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(favoriteId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(favoriteId)
+          && isValidFavoriteMeal(incoming(), userId, favoriteId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(favoriteId)
+          && isValidFavoriteMeal(incoming(), userId, favoriteId)
+          && incoming().uid == existing().uid
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'description',
+            'prepMinutes',
+            'cookMinutes',
+            'totalMinutes',
+            'servings',
+            'usedIngredients',
+            'missingPantryStaples',
+            'allergens',
+            'isRawProtein',
+            'donenessNote',
+            'cookware',
+            'steps',
+            'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(favoriteId);
+      }
+    }
+  }
+}
